@@ -1094,13 +1094,26 @@ namespace MiniPets::Card
                     taskInterface->Queue([session, request]() { FeedFromPack(session, request); });
                 }
             });
-            // new page, resend everything, the player's pose included
-            g_lastWorldMood.clear();
-            g_lastClockMinute = -1;
-            g_lastCompanionState.clear();
-            Invoke("dragonbornXP.initialize", "{}");
-            Invoke("dragonbornXP.applySettings", SettingsPayload());
-            PetSave::SendPetState();
+            // new page, resend everything, the player's pose included. DMP-52: this callback runs wherever Prisma UI calls
+            // it (a host can reload a hidden view at any time), so the resets and the sends go to the game thread, where
+            // the settings and the save's pet and session are read together, and only while the view is still valid
+            logger::info("MiniPets: the page is ready (thread {}); its settings and pet go from the game thread", REX::W32::GetCurrentThreadId());
+            if (const auto tasks = GameThread("view ready")) {
+                tasks->Queue([]() {
+                    if (!ViewValid()) {
+                        logger::info("MiniPets: the page went before its settings were sent");
+                        return;
+                    }
+                    g_lastWorldMood.clear();
+                    g_lastClockMinute = -1;
+                    g_lastCompanionState.clear();
+                    g_lastCompanionFlags.clear();
+                    Invoke("dragonbornXP.initialize", "{}");
+                    Invoke("dragonbornXP.applySettings", SettingsPayload());
+                    PetSave::SendPetState();
+                    logger::info("MiniPets: the page got its settings and save session {} on thread {}", PetSave::Session(), REX::W32::GetCurrentThreadId());
+                });
+            }
         });
         // draw under other prisma views
         g_prismaUI->SetOrder(g_view, -100);

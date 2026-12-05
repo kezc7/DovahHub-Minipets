@@ -101,3 +101,20 @@ test('DMP-51: after a real load mid-run, the self-test leaves that save alone an
   assert.match(cleanup, /if \(run->giantId && !interrupted\) \{/);
   assert.match(cleanup, /giant && !giant->IsDeleted\(\) && giant->GetBaseObject\(\) == run->giant\) \{/);
 });
+
+// --- DMP-52 ---------------------------------------------------------------
+
+test('DMP-52: when the page is ready, its resets and its settings and pet are sent from the game thread, while the view is valid', () => {
+  const card = read('src/CardBridge.cpp');
+  const ready = card.slice(card.indexOf('// new page, resend everything'), card.indexOf('// draw under other prisma views'));
+  const queued = ready.indexOf('if (const auto tasks = GameThread("view ready")) {');
+  assert.ok(queued > 0, 'queued to the game thread');
+  for (const step of ['g_lastWorldMood.clear();', 'g_lastClockMinute = -1;', 'g_lastCompanionState.clear();', 'g_lastCompanionFlags.clear();',
+    'Invoke("dragonbornXP.initialize", "{}");', 'Invoke("dragonbornXP.applySettings", SettingsPayload());', 'PetSave::SendPetState();']) {
+    const at = ready.indexOf(step);
+    assert.ok(at > queued, `${step} runs in the queued task`);
+    assert.ok(at > ready.indexOf('if (!ViewValid()) {'), `${step} only with the view valid`);
+  }
+  assert.match(ready, /logger::info\("MiniPets: the page is ready \(thread \{\}\)/, 'the callback\'s thread is logged');
+  assert.match(ready, /the page got its settings and save session \{\} on thread \{\}/, 'and the session and thread it was sent on');
+});

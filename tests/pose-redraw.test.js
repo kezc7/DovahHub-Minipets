@@ -55,7 +55,8 @@ test('idle stays idle, and the next pose the plugin sends still lands', () => {
 
 test('a new page is sent the player\'s pose again, and the self-test words the state', () => {
   const card = pluginPart('Card');
-  assert.match(card, /\/\/ new page, resend everything, the player's pose included\s*g_lastWorldMood\.clear\(\);\s*g_lastClockMinute = -1;\s*g_lastCompanionState\.clear\(\);/);
+  // (since DMP-52 on the game thread, once the view is checked)
+  assert.match(card, /\/\/ new page, resend everything, the player's pose included[\s\S]{0,900}if \(!ViewValid\(\)\) \{[\s\S]{0,200}\}\s*g_lastWorldMood\.clear\(\);\s*g_lastClockMinute = -1;\s*g_lastCompanionState\.clear\(\);/);
   const run = pluginPart('SelfTestRunner');
   assert.match(run, /state == "combat" \? "in combat" : state == "flying" \? "moving" : state == "idle" \? "standing still"/);
   assert.doesNotMatch(run, /"the player is " \+ run->companionState/);
