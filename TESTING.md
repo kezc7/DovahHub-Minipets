@@ -4,6 +4,15 @@ The node tests (`node --test "tests/*.test.js"`) and the settings test (`xmake b
 
 `MiniPets.log` is in `Documents\My Games\Skyrim Special Edition\SKSE\`.
 
+## 1.9.17 (DMP-50 to DMP-52)
+
+1. **Feed, full** (DMP-50). Feed a hatched pet until it's full, then press Feed again: "<name> is full", and nothing leaves your pack. Log: `MiniPets: Feed request <n> refused (full), nothing taken`.
+2. **Feed while eating** (DMP-50). Press Feed, then eat something from your inventory at once: one item is taken by Feed and the one you ate is gone; no third item.
+3. **Self-test with a load** (DMP-51, a throwaway save). Start the self-test, load another save while it runs, then save and load that one again: its pet, best hit and everything placed in it are as they were. The report says the run was interrupted by a real load.
+4. **Page reload** (DMP-52). After loading a save, MiniPets.log has `the page is ready (thread N)` and `the page got its settings and save session S on thread M`, with M the game thread named at start.
+
+Pass: each step as written. Fail: note the step and send `MiniPets.log`.
+
 ## 1.9.15 (DMP-39 to DMP-43)
 
 1. **Snap to corner** (DMP-39). In the settings, pick each corner in turn: the card jumps there. Drag the card: the choice reads Custom. Top right puts it back in its usual place.

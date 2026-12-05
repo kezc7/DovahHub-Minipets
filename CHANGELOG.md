@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.17-beta
+- Feed checks again, at the moment it would take food from your pack, that your pet is hatched, isn't full and belongs to the save you're playing. If not, nothing is taken. Eating food yourself no longer lets a second Feed through while the first is still on its way
+- The self-test, if you load another save while it runs, leaves that save exactly as it loaded, and never removes anything there by the test giant's old ID
+- When the card's page loads or reloads, its settings and your pet are sent from the game's own thread
+- Upgrading from 1.9.16-beta: install over it in your mod manager; nothing else changes
+
 ## 1.9.16-beta
 - Nothing changes in game. MiniPets.dll and MiniPets.pdb no longer hold the folder names of the PC that built them: the release is built through neutral paths, and a build whose DLL or PDB names a local folder is stopped before it is packed
 - Upgrading from 1.9.15-beta: install over it in your mod manager; nothing else changes
