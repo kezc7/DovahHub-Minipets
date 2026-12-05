@@ -83,3 +83,21 @@ test('DMP-50: a DovahHub story event from the save being left never reacts in th
   const wiring = read('src/ReactionWiring.cpp');
   assert.match(wiring, /const auto session = PetSave::Session\(\);\s*if \(const auto tasks = GameThread\("DovahHub message"\)\) \{\s*tasks->Queue\(\[type, json, session\]\(\) \{\s*if \(!g_gameLoaded\.load\(\) \|\| PetSave::Loading\(\) \|\| session != PetSave::Session\(\)\) \{\s*return;/);
 });
+
+// --- DMP-51 ---------------------------------------------------------------
+
+test('DMP-51: after a real load mid-run, the self-test leaves that save alone and removes no giant by an old form ID', () => {
+  const run = read('src/SelfTestRunner.cpp');
+  // the run's session: at the start, and again after its own simulated revert
+  assert.match(run, /run->ready = g_gameLoaded\.load\(\) && !PetSave::Loading\(\) && RE::PlayerCharacter::GetSingleton\(\);\s*run->session = PetSave::Session\(\);/);
+  assert.match(run, /PetSave::RevertSave\(\);\s*run->newSession = PetSave::Session\(\);\s*run->session = run->newSession;/);
+  // the put-back does no save work in another session, and says so
+  const putBack = run.slice(run.indexOf('SelfTestOnGame("self-test pet put back"'), run.indexOf('const auto after = SelfTestAskPage();'));
+  assert.ok(putBack.indexOf('PetSave::Session() != run->session') < putBack.indexOf('PetSave::SetState(run->savedPet)'));
+  assert.match(run, /if \(run->interrupted\) \{\s*SelfTestReport\(\*run, "save\.newgame", Result::Skip, "a real load interrupted the run/);
+  // the clean-up: no save work, and the giant only when it is still this run's
+  const cleanup = run.slice(run.indexOf('SelfTestOnGame("self-test clean-up"'), run.indexOf('run->checks[4] = g_settings.pet'));
+  assert.ok(cleanup.indexOf('const bool interrupted = PetSave::Session() != run->session;') < cleanup.indexOf('PetSave::SetState(run->savedPet)'));
+  assert.match(cleanup, /if \(run->giantId && !interrupted\) \{/);
+  assert.match(cleanup, /giant && !giant->IsDeleted\(\) && giant->GetBaseObject\(\) == run->giant\) \{/);
+});

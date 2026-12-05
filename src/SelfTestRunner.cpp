@@ -44,6 +44,11 @@ namespace MiniPets::SelfTestRunner
             float savedHit = 0.0f;
             RE::TESNPC* giant = nullptr;
             std::uint32_t giantId = 0;
+            // DMP-51: the save session the run works in (its own simulated revert moves it on once). Any other session
+            // means a real load came in mid-run: no save work then, and no giant to remove, since its form ID can be
+            // another object's in the save just loaded.
+            std::uint32_t session = 0;
+            bool interrupted = false;
             std::string ownSpecies;
             std::string language;
         };
@@ -249,6 +254,7 @@ namespace MiniPets::SelfTestRunner
 
             const bool prepared = SelfTestOnGame("self-test start", [run]() {
                 run->ready = g_gameLoaded.load() && !PetSave::Loading() && RE::PlayerCharacter::GetSingleton();
+                run->session = PetSave::Session();
                 run->pet = g_settings.pet;
                 run->raisePet = g_settings.raisePet;
                 run->playerDead = ReactionWiring::PlayerDead();
@@ -508,6 +514,7 @@ namespace MiniPets::SelfTestRunner
                         run->oldSession = PetSave::Session();
                         PetSave::RevertSave();
                         run->newSession = PetSave::Session();
+                        run->session = run->newSession;
                         run->checks[0] = PetSave::State().empty() && ReactionWiring::BestHit() == 0.0f;
                         run->checks[1] = PetSave::Loading() && run->newSession != run->oldSession;
                         std::string out;
@@ -516,7 +523,10 @@ namespace MiniPets::SelfTestRunner
                     const auto during = reverted ? SelfTestAskUntil("session", std::to_string(run->newSession)) : std::string();
                     const bool pageCleared = PageField(during, "session") == std::to_string(run->newSession) && PageField(during, "hasPet") == "false";
                     const bool restored = SelfTestOnGame("self-test pet put back", [run]() {
-                        if (PetSave::Loading()) {
+                        if (PetSave::Session() != run->session) {
+                            run->interrupted = true;
+                        }
+                        else if (PetSave::Loading()) {
                             PetSave::SetState(run->savedPet);
                             ReactionWiring::SetBestHit(run->savedHit);
                             PetSave::FinishLoad();
@@ -528,7 +538,10 @@ namespace MiniPets::SelfTestRunner
                     const bool pageBack = PageField(after, "hasPet") == (run->savedPet.empty() ? "false" : "true");
                     const auto* c = run->checks;
                     const std::string sessions = " (session " + std::to_string(run->oldSession) + " to " + std::to_string(run->newSession) + ")";
-                    if (reverted && restored && c[0] && c[1] && c[2] && c[3] && pageCleared && pageBack) {
+                    if (run->interrupted) {
+                        SelfTestReport(*run, "save.newgame", Result::Skip, "a real load interrupted the run; that save was left as it loaded" + sessions);
+                    }
+                    else if (reverted && restored && c[0] && c[1] && c[2] && c[3] && pageCleared && pageBack) {
                         SelfTestReport(*run, "save.newgame", Result::Pass, "a new game cleared the pet and the card, and refused the old save's state" + sessions +
                                                                                 (run->savedPet.empty() ? "; there was no pet to put back" : "; the pet is back"));
                     }
@@ -554,7 +567,12 @@ namespace MiniPets::SelfTestRunner
             if (run->ready) {
                 const bool cleaned = SelfTestOnGame("self-test clean-up", [run]() {
                     std::string notes;
-                    if (PetSave::Loading()) {
+                    // DMP-51: a real load mid-run: its save is left as it loaded, the pet and the record included
+                    const bool interrupted = PetSave::Session() != run->session;
+                    if (interrupted) {
+                        notes += "; a real load interrupted the run, so that save was left alone";
+                    }
+                    else if (PetSave::Loading()) {
                         if (PetSave::State().empty() && !run->savedPet.empty()) {
                             PetSave::SetState(run->savedPet);
                             ReactionWiring::SetBestHit(run->savedHit);
@@ -569,8 +587,10 @@ namespace MiniPets::SelfTestRunner
                     ReactionWiring::ResetGate();
                     ReactionWiring::RearmLowHealth();
                     Card::Invoke("dragonbornXP.reactEnd", "{}");
-                    if (run->giantId) {
-                        if (auto* giant = RE::TESForm::LookupByID<RE::TESObjectREFR>(run->giantId); giant && !giant->IsDeleted()) {
+                    // DMP-51: only the giant this run placed: the same session, and the reference still a giant of that base
+                    if (run->giantId && !interrupted) {
+                        if (auto* giant = RE::TESForm::LookupByID<RE::TESObjectREFR>(run->giantId);
+                            giant && !giant->IsDeleted() && giant->GetBaseObject() == run->giant) {
                             giant->Disable();
                             giant->SetDelete(true);
                             notes += "; the test giant was removed again";
