@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.18-beta
+- Supported game versions: Special Edition or Anniversary Edition 1.6.1170, Special Edition 1.5.97, and Skyrim VR 1.4.15. On any other version (Steam's 1.7.104 among them), MiniPets stays off for the session and says why in MiniPets.log, instead of the game closing with an error box
+- Upgrading from 1.9.17-beta: install over it in your mod manager; nothing else changes
+
 ## 1.9.17-beta
 - Feed checks again, at the moment it would take food from your pack, that your pet is hatched, isn't full and belongs to the save you're playing. If not, nothing is taken. Eating food yourself no longer lets a second Feed through while the first is still on its way
 - The self-test, if you load another save while it runs, leaves that save exactly as it loaded, and never removes anything there by the test giant's old ID

@@ -4,6 +4,16 @@ The node tests (`node --test "tests/*.test.js"`) and the settings test (`xmake b
 
 `MiniPets.log` is in `Documents\My Games\Skyrim Special Edition\SKSE\`.
 
+## 1.9.18: game versions (DMP-53)
+
+MiniPets has only ever been played on 1.6.1170. Before a public release, run it once on each of the other two.
+
+1. **SE 1.5.97** (SKSE64 2.0.20, Address Library for 1.5.97, a Prisma UI build for SE). Start a new game or load a save. The card shows; Shift+B opens the settings; feed a raised pet. MiniPets.log has `MiniPets initialized.` and no "doesn't support" line.
+2. **Skyrim VR 1.4.15** (SKSEVR, the VR Address Library, Prisma UI with its VR notes followed). The same checks as step 1, in the headset.
+3. **An unsupported version** (only if one is to hand, such as Steam's 1.7.104 with an SKSE for it). The game starts and runs without MiniPets. MiniPets.log has `MiniPets doesn't support Skyrim <version>: it runs on 1.6.1170, 1.5.97 and VR 1.4.15 only`, and SKSE's own log says the plugin didn't load. There is no error box.
+
+Pass: each step as written. Fail: note the step, and send `MiniPets.log` and SKSE's log.
+
 ## 1.9.17 (DMP-50 to DMP-52)
 
 1. **Feed, full** (DMP-50). Feed a hatched pet until it's full, then press Feed again: "<name> is full", and nothing leaves your pack. Log: `MiniPets: Feed request <n> refused (full), nothing taken`.
