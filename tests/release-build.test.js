@@ -48,11 +48,11 @@ test('the release script builds only a committed tree, never deletes a worktree,
   const dirty = script.indexOf('& git -C $root diff --ignore-cr-at-eol --quiet HEAD --\n');
   const untracked = script.indexOf('& git -C $root ls-files --others --exclude-standard');
   assert.ok(dirty > 0 && untracked > 0 && dirty < configured && untracked < configured, 'checked before xmake runs');
-  // every worktree is checked against both folders before either is deleted
-  const guard = script.indexOf('(& git -C $root worktree list --porcelain)');
+  // every worktree is checked against both folders before either is deleted (tools/worktree-guard.ps1, DovahCamp's;
+  // tests/worktree-guard.test.js runs it)
+  const guard = script.indexOf("& (Join-Path $PSScriptRoot 'worktree-guard.ps1') -Root $root");
   const removed = script.indexOf('Remove-Item -LiteralPath $path -Recurse -Force');
   assert.ok(guard > 0 && guard < removed, 'the worktree guard comes before anything is deleted');
-  assert.match(script, /if \(\$tree\.StartsWith\(\$inside, \[StringComparison\]::OrdinalIgnoreCase\)\) \{\s+throw "A git worktree lies inside/);
   assert.doesNotMatch(script, /worktree prune/);
   // configure must not re-pin package recipes; checked after configure and after the build
   const lock = [...script.matchAll(/& git -C \$root diff --ignore-cr-at-eol --quiet HEAD -- xmake-requires\.lock\nif \(\$LASTEXITCODE -ne 0\) \{ throw /g)].map(m => m.index);

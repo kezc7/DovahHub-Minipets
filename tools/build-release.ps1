@@ -55,18 +55,10 @@ if ($LASTEXITCODE -ne 0) { throw "The working tree differs from the commit: comm
 $untracked = & git -C $root ls-files --others --exclude-standard
 if ($untracked) { throw "Untracked files would not be in the tag: $($untracked -join ', ')" }
 
-# A clean build never deletes a git worktree: stop, naming it, if one lies inside a folder about to go
+# A clean build never deletes a git worktree: tools\worktree-guard.ps1 (DovahCamp's, unchanged) stops, naming it, if
+# one lies inside a folder about to go
 if ($Clean) {
-    foreach ($folder in 'build', '.xmake') {
-        $inside = (Join-Path $root $folder).TrimEnd('\') + '\'
-        foreach ($line in (& git -C $root worktree list --porcelain)) {
-            if ($line -notlike 'worktree *') { continue }
-            $tree = [IO.Path]::GetFullPath($line.Substring(9)).TrimEnd('\') + '\'
-            if ($tree.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase)) {
-                throw "A git worktree lies inside $folder\: $tree. Move or remove it with the PO first; nothing was deleted"
-            }
-        }
-    }
+    & (Join-Path $PSScriptRoot 'worktree-guard.ps1') -Root $root
     foreach ($folder in 'build', '.xmake') {
         $path = Join-Path $root $folder
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }

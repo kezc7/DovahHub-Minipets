@@ -76,7 +76,7 @@ test('the release script keeps xmake\'s six folders outside the user folder befo
   }
   assert.match(build, /\$env:XMAKE_TMPDIR = \$buildTemp\s+\$env:TMP = \$buildTemp\s+\$env:TEMP = \$buildTemp/);
   // a clean build is offered, and the packed DLL is checked to be this build's
-  assert.match(build, /if \(\$Clean\) \{\s+foreach \(\$folder in 'build', '\.xmake'\)/);
+  assert.match(build, /if \(\$Clean\) \{\s+& \(Join-Path \$PSScriptRoot 'worktree-guard\.ps1'\) -Root \$root\s+foreach \(\$folder in 'build', '\.xmake'\)/);
   assert.match(build, /LastWriteTime -lt \$started[\s\S]*\$dllVersion -ne \$fileVersion[\s\S]*is not the one just built/);
   // the name comes from the environment at build time: no script spells out a user folder or reads the name
   for (const file of ['tools/build-release.ps1', 'tools/zip-user-scan.py', 'xmake.lua']) {
