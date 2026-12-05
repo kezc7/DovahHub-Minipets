@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.16-beta
+- Nothing changes in game. MiniPets.dll and MiniPets.pdb no longer hold the folder names of the PC that built them: the release is built through neutral paths, and a build whose DLL or PDB names a local folder is stopped before it is packed
+- Upgrading from 1.9.15-beta: install over it in your mod manager; nothing else changes
+
 ## 1.9.15-beta
 - Snap to corner, first in the settings' Position group: top right, top left, bottom right or bottom left in one pick. Dragging the card or moving a slider makes it Custom
 - The four reaction settings that were only in DovahHub's Settings tab (react to other mods, time between reactions, shared moments, Chronicle lines) are in the Shift+B settings too, as a Reactions group. Both places keep the same settings
