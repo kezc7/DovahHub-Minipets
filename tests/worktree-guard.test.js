@@ -25,7 +25,9 @@ test('a worktree inside build\\ or .xmake\\ stops the guard, naming it; one besi
   assert.ok(shell, 'PowerShell is needed to run the guard');
   const run = (repo, ...args) =>
     spawnSync(shell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', guard, '-Root', repo, ...args], { encoding: 'utf8' });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'minipets-worktree-'));
+  // the real path: the release build's temp folder is reached through its neutral drive, and git names the worktrees
+  // by the real one
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'minipets-worktree-')));
   const repo = path.join(dir, 'repo');
   const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   try {

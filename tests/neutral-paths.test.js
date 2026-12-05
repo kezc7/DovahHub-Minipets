@@ -60,12 +60,14 @@ test('the neutral paths: MiniPets\' names, cl\'s maps, the linker\'s PDB path, a
 
 test('the release build: cache only, through the neutral drive, given back however it ends, and the scan is a gate', () => {
   const build = read('tools/build-release.ps1');
-  const privateNet = build.indexOf('& xmake g --network=private');
+  const installed = build.indexOf("isn't installed in $($env:XMAKE_PKG_INSTALLDIR), so the configure would download it");
   const entered = build.indexOf('$neutral = Enter-NeutralPaths $root $globalDir');
   const configure = build.search(/^& xmake f -P \$neutralRoot /m);
   const compiled = build.search(/^& xmake build -P \$neutralRoot -y MiniPets$/m);
   const finallyAt = build.indexOf('} finally {\n    Pop-Location\n    Exit-NeutralPaths $neutral\n}');
-  assert.ok(privateNet > 0 && privateNet < configure, 'the network is private before the configure');
+  assert.ok(installed > 0 && installed < configure, 'every pinned package is checked to be installed before the configure');
+  assert.doesNotMatch(build, /--network=private/, 'xmake\'s private network doesn't stop a download, so it isn\'t relied on');
+  assert.ok(build.indexOf("isn't in this month's xmake cache, so rebuilding it would download it") < build.indexOf("Remove-Item -LiteralPath $spdlog"), 'a rebuild needs the cached archive first');
   assert.ok(entered > 0 && entered < configure && configure < compiled && compiled < finallyAt, 'configure and build inside the neutral paths');
   assert.ok(build.indexOf('$env:XMAKE_PKG_INSTALLDIR = ') < entered, 'the xmake folders are set before they are mapped');
   const gate = build.indexOf("& python -I (Join-Path $root 'tools\\pdb-paths.py') $zip");

@@ -46,11 +46,23 @@ $buildTemp = Join-Path $globalDir 'tmp'
 $env:XMAKE_TMPDIR = $buildTemp
 $env:TMP = $buildTemp
 $env:TEMP = $buildTemp
-# DMP-22: a release is built from xmake's cache only and never fetches: with the network private, a package that
-# isn't in the cache stops the configure instead of being downloaded. (A new package is fetched on purpose, with the
-# network public again and the PO's go-ahead, and committed with its lock change.)
-& xmake g --network=private
-if ($LASTEXITCODE -ne 0) { throw "Could not set xmake's network to private (exit code $LASTEXITCODE)" }
+# DMP-22: a release never fetches. xmake downloads a package it doesn't have installed, and its "private" network
+# setting doesn't stop that, so the build checks first: every package xmake-requires.lock pins must already be in this
+# mod's package folder, or the build stops here, before xmake runs. (cmake is the one exception: the builds have always
+# used the system's own, as xmake finds it.) A missing package is fetched on purpose, with the PO's go-ahead.
+$lock = [System.IO.File]::ReadAllText((Join-Path $root 'xmake-requires.lock'))
+$pinned = [regex]::Matches($lock, '\["([a-z0-9_-]+)[^"#]*#[0-9a-f]+"\]\s*=\s*\{[^{}]*\{[^{}]*\}[^{}]*version\s*=\s*"([^"]+)"')
+if ($pinned.Count -lt 4) { throw "Could not read the packages xmake-requires.lock pins ($($pinned.Count) found)" }
+foreach ($package in $pinned) {
+    $name = $package.Groups[1].Value
+    $packageVersion = $package.Groups[2].Value
+    if ($name -eq 'cmake') { continue }
+    $installed = Join-Path $env:XMAKE_PKG_INSTALLDIR "$($name.Substring(0, 1))\$name\$packageVersion"
+    if (-not (Test-Path -LiteralPath $installed)) {
+        throw "$name $packageVersion isn't installed in $($env:XMAKE_PKG_INSTALLDIR), so the configure would download it. A release never fetches: ask the PO first"
+    }
+}
+Write-Host "packages: $($pinned.Count - 1) pinned in the lock, all installed (cmake from the system); nothing will be fetched"
 # DirectXTK's package build runs a script from its own folder by bare name. A shell that sets
 # NoDefaultCurrentDirectoryInExePath stops cmd finding it, and the install fails with an empty log.
 $env:NoDefaultCurrentDirectoryInExePath = $null
@@ -86,6 +98,10 @@ $started = Get-Date
 $env:MINIPETS_LINKER = '14.4'
 $env:MINIPETS_BUILD_BELOW = '35700'
 if ($RebuildPackages) {
+    # xmake keeps a download only in the month's own cache folder (yyMM) and prunes the older ones, so the rebuild
+    # needs spdlog's archive there; without it the configure would download it again, and a release never fetches
+    $archive = Get-ChildItem -Path (Join-Path $env:XMAKE_PKG_CACHEDIR "$(Get-Date -Format yyMM)\s\spdlog") -Filter '*.zip' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $archive) { throw "spdlog's source isn't in this month's xmake cache, so rebuilding it would download it. A release never fetches: ask the PO first" }
     $spdlog = Join-Path $env:XMAKE_PKG_INSTALLDIR 's\spdlog'
     if (Test-Path -LiteralPath $spdlog) { Remove-Item -LiteralPath $spdlog -Recurse -Force }
     Write-Host "Removed the installed spdlog: the configure compiles it again from the cache, through the neutral paths"
