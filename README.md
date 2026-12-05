@@ -4,7 +4,12 @@ On Nexus: https://www.nexusmods.com/skyrimspecialedition/mods/195362
 
 A little pixel-art companion that sits on your HUD in Skyrim SE/AE and cheers you on. It reacts to skill XP, dragon souls and level-ups, follows you around, and its little scene changes with the time, weather and wherever you happen to be.
 
-Needs SKSE64, Address Library and Prisma UI.
+## Requirements
+
+- **Skyrim:** Special Edition or Anniversary Edition 1.6.1170, Special Edition 1.5.97, or Skyrim VR 1.4.15. Other versions, Steam's 1.7.104 among them, aren't supported: there MiniPets stays off and says so in `MiniPets.log`, and the game runs on without it.
+- **SKSE:** SKSE64 for your game version (SKSEVR for VR).
+- **Address Library for SKSE Plugins** (the VR Address Library for VR).
+- **Prisma UI.** It supports SE, AE and VR. On VR, follow Prisma UI's own notes for headsets.
 
 ## Features
 

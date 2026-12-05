@@ -118,3 +118,21 @@ test('DMP-52: when the page is ready, its resets and its settings and pet are se
   assert.match(ready, /logger::info\("MiniPets: the page is ready \(thread \{\}\)/, 'the callback\'s thread is logged');
   assert.match(ready, /the page got its settings and save session \{\} on thread \{\}/, 'and the session and thread it was sent on');
 });
+
+// --- DMP-53 ---------------------------------------------------------------
+
+test('DMP-53: on a game version it doesn\'t support, MiniPets stays off with a log line, before any Address Library ID is used', () => {
+  const main = read('src/main.cpp');
+  const load = main.slice(main.indexOf('extern "C" DLLEXPORT bool SKSEPlugin_Load('));
+  const init = load.indexOf('SKSE::Init(skse');
+  const check = load.indexOf('const auto runtime = REL::Module::get().version();');
+  assert.ok(init > 0 && check > init, 'after SKSE::Init, so MiniPets.log exists');
+  for (const later of ['messaging->RegisterListener', 'WarnAboutLeftoverDll();', 'SetUniqueID(']) {
+    assert.ok(check < load.indexOf(later), `before ${later}`);
+  }
+  assert.match(load, /REL::Module::IsVR\(\) \? runtime == SKSE::RUNTIME_VR_1_4_15 :\s*runtime == SKSE::RUNTIME_SSE_1_6_1170 \|\| runtime == SKSE::RUNTIME_SSE_1_5_97;/);
+  assert.match(load, /if \(!supported\) \{\s*logger::critical\("MiniPets doesn't support Skyrim [^"]*1\.6\.1170, 1\.5\.97 and VR 1\.4\.15 only[^"]*"[\s\S]{0,120}\);\s*return false;\s*\}/);
+  const readme = read('README.md');
+  assert.match(readme, /1\.6\.1170, Special Edition 1\.5\.97, or Skyrim VR 1\.4\.15/);
+  assert.match(readme, /1\.7\.104 among them, aren't supported/);
+});

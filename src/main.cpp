@@ -563,6 +563,18 @@ extern "C" DLLEXPORT bool SKSEPlugin_Load(const SKSE::LoadInterface* skse)
     REL::Module::reset();
     SKSE::Init(skse, { .trampoline = true, .trampolineSize = 1 << 10 });
 
+    // DMP-53: the supported runtimes are SE/AE 1.6.1170, SE 1.5.97 and VR 1.4.15. On any other, the first Address Library
+    // lookup would stop the game with an error box (CommonLibSSE-NG's report_and_fail), so MiniPets stays off and says
+    // why, before anything here uses an ID. Reading the game's version needs none.
+    const auto runtime = REL::Module::get().version();
+    const bool supported = REL::Module::IsVR() ? runtime == SKSE::RUNTIME_VR_1_4_15 :
+                                                 runtime == SKSE::RUNTIME_SSE_1_6_1170 || runtime == SKSE::RUNTIME_SSE_1_5_97;
+    if (!supported) {
+        logger::critical("MiniPets doesn't support Skyrim {}{}: it runs on 1.6.1170, 1.5.97 and VR 1.4.15 only, so it stays off this session",
+                         REL::Module::IsVR() ? "VR " : "", runtime.string("."));
+        return false;
+    }
+
     auto* messaging = reinterpret_cast<SKSE::MessagingInterface*>(
         skse->QueryInterface(SKSE::LoadInterface::kMessaging));
     if (!messaging) {
