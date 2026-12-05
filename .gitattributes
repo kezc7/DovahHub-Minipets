@@ -11,5 +11,6 @@ tools/zip-user-scan.py -text
 view/theme/dropdowns.js -text
 view/theme/dropdowns.css -text
 view/theme/controller.js -text
-# DMP-17: DovahCamp's worktree guard, copied unchanged: keep its bytes
+# DMP-22, DMP-17: DovahHubKeepsakes' PDB path scan and DovahCamp's worktree guard, copied unchanged: keep their bytes
+tools/pdb-paths.py -text
 tools/worktree-guard.ps1 -text

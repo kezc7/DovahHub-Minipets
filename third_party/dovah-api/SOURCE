@@ -9,4 +9,10 @@ tools/zip-user-scan.py    DovahCamp d665e39, SHA-256 069bb912ac449c85045de3d4b06
 view/theme/dropdowns.js   DovahHub 8c5d9fe (web/dropdowns.js, DHUB-134), SHA-256 fc6808025309ab2dfa72e893305aae719d1182a768cdf055f5fe50114ac32653
 view/theme/dropdowns.css  DovahHub 8c5d9fe (web/dropdowns.css, DHUB-134), SHA-256 a8c7e1d0cf3ba62753b511def846d561c5604c371582ad525bacb9db3e42795d
 view/theme/controller.js  DovahHub 8c5d9fe (web/controller.js, DHUB-134), SHA-256 87d00a2bf0dff1938d7ec2c36ce71ab5b9f110220e7f6554fa97e98e16087790
+tools/pdb-paths.py        DovahHubKeepsakes b4e4832 (DKS-42), SHA-256 9f1241a21fa39cf7f9b56cf5a787fe21d22968f5399df96e71223568990d3ec7
 tools/worktree-guard.ps1  DovahCamp a3b76fc (DCAMP-16), SHA-256 d15c99518dc678dbec1fed6293cfc01d79c7354e86a67bbf476e468a66e85174
+
+Adapted, not unchanged:
+tools/neutral-paths.ps1   DovahHubKeepsakes b4e4832 (DKS-42), with MiniPets' names in place of that mod's (the repository's
+                          neutral name, the neutral-roots folder and the CommonLib path variable) and a note on the
+                          CommonLib copy inside this repository

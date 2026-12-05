@@ -75,7 +75,8 @@ test('the DLL\'s FileVersion is numbers only, its ProductVersion keeps the label
 
 test('the PDB is built and ships beside the DLL, checked by the release script', () => {
   const target = xmake.slice(xmake.indexOf('target(PLUGIN_NAME)'), xmake.indexOf('after_build(function (target)'));
-  assert.match(target, /set_symbols\("debug"\)\s+add_ldflags\("\/OPT:REF", "\/OPT:ICF", \{force = true\}\)/);
+  // DMP-22: the debug information in each object (/Z7), the PDB from the linker
+  assert.match(target, /set_symbols\("debug", "embed"\)\s+add_ldflags\("\/OPT:REF", "\/OPT:ICF", \{force = true\}\)/);
   assert.match(afterBuild, /local symbolfile = target:symbolfile\(\)\s+if symbolfile and os\.isfile\(symbolfile\) then\s+os\.cp\(symbolfile, plugindir\)/);
   const script = fs.readFileSync(path.join(ROOT, 'tools', 'build-release.ps1'), 'utf8');
   assert.match(script, /'\^SKSE\[\\\/\]plugins\[\\\/\]MiniPets\\\.pdb\$'/);
@@ -137,7 +138,8 @@ test('a release is built by Visual Studio 2022 throughout, checked before the zi
   }
 
   const script = fs.readFileSync(path.join(ROOT, 'tools', 'build-release.ps1'), 'utf8');
-  assert.match(script, /\$env:MINIPETS_LINKER = '14\.4'\r?\n\$env:MINIPETS_BUILD_BELOW = '35700'\r?\n(#[^\n]*\r?\n)+& xmake f -P \$root -y -p windows -a x64 -m release --vs=2022\r?\n/);
+  // (DMP-22: through the neutral drive, set up between the two)
+  assert.match(script, /\$env:MINIPETS_LINKER = '14\.4'\r?\n\$env:MINIPETS_BUILD_BELOW = '35700'\r?\n[\s\S]*?\r?\n& xmake f -P \$neutralRoot -y -p windows -a x64 -m release --vs=2022\r?\n/);
   // --vs=2022 alone: --toolchain=msvc makes xmake build DirectXTK from source
   assert.doesNotMatch(script, /--toolchain/);
   // MiniPets' own package folder, not one shared with other builds

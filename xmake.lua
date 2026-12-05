@@ -35,8 +35,9 @@ target(PLUGIN_NAME)
     -- the DLL's own version: numbers only, so FileVersion reads 1.9.10.0
     set_version(PLUGIN_FILE_VERSION)
     -- the PDB ships beside the DLL so crash logs name functions (the suite's rule); /DEBUG would turn the linker's
-    -- unused-code removal off, so it is asked for again
-    set_symbols("debug")
+    -- unused-code removal off, so it is asked for again. DMP-22: the debug information goes in each object (/Z7) and
+    -- the linker writes the PDB, because /Zi's shared compile PDB fails (C1090) through the neutral paths
+    set_symbols("debug", "embed")
     add_ldflags("/OPT:REF", "/OPT:ICF", {force = true})
     add_files("src/**.cpp", "keyhandler/**.cpp")
     add_headerfiles("src/**.h", "keyhandler/**.h")

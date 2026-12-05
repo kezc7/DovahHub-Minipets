@@ -1,6 +1,11 @@
 param(
     # Delete build\ and .xmake\ first, so nothing from an earlier build (or its recorded paths) is reused
-    [switch]$Clean
+    [switch]$Clean,
+    # DMP-22: remove the installed spdlog first, so the configure compiles it again from xmake's cache through the
+    # neutral paths. Needed once after the neutral paths came in: a package built before them keeps its old folders in
+    # its __FILE__ strings. spdlog is the one compiled package; DirectXTK is Microsoft's prebuilt library, and
+    # DirectXMath and rapidcsv are headers only.
+    [switch]$RebuildPackages
 )
 
 # Builds MiniPets.dll and its MO2 zip the way a release must be built: xmake's packages and every temporary
@@ -41,6 +46,11 @@ $buildTemp = Join-Path $globalDir 'tmp'
 $env:XMAKE_TMPDIR = $buildTemp
 $env:TMP = $buildTemp
 $env:TEMP = $buildTemp
+# DMP-22: a release is built from xmake's cache only and never fetches: with the network private, a package that
+# isn't in the cache stops the configure instead of being downloaded. (A new package is fetched on purpose, with the
+# network public again and the PO's go-ahead, and committed with its lock change.)
+& xmake g --network=private
+if ($LASTEXITCODE -ne 0) { throw "Could not set xmake's network to private (exit code $LASTEXITCODE)" }
 # DirectXTK's package build runs a script from its own folder by bare name. A shell that sets
 # NoDefaultCurrentDirectoryInExePath stops cmd finding it, and the install fails with an empty log.
 $env:NoDefaultCurrentDirectoryInExePath = $null
@@ -75,17 +85,34 @@ $started = Get-Date
 # higher are a newer Visual Studio's.
 $env:MINIPETS_LINKER = '14.4'
 $env:MINIPETS_BUILD_BELOW = '35700'
+if ($RebuildPackages) {
+    $spdlog = Join-Path $env:XMAKE_PKG_INSTALLDIR 's\spdlog'
+    if (Test-Path -LiteralPath $spdlog) { Remove-Item -LiteralPath $spdlog -Recurse -Force }
+    Write-Host "Removed the installed spdlog: the configure compiles it again from the cache, through the neutral paths"
+}
+# DMP-22: the configure and the build run through neutral paths (tools\neutral-paths.ps1, adapted from DovahHubKeepsakes
+# b4e4832): one temporary drive whose junctions name the repository and xmake's folder, and cl's path maps, so neither
+# the DLL nor its PDB names a folder of the build PC. The drive and the variables are given back however the build ends.
+. (Join-Path $PSScriptRoot 'neutral-paths.ps1')
+$neutral = Enter-NeutralPaths $root $globalDir
+$neutralRoot = "$($neutral.Drive)\src\MiniPets"
+Push-Location -LiteralPath $neutralRoot
+try {
 # (the platform named, or a shell from Git for Windows passes for mingw; --vs=2022 without naming the msvc toolchain,
 # which would make xmake skip its prebuilt DirectXTK and build it from source)
-& xmake f -P $root -y -p windows -a x64 -m release --vs=2022
+& xmake f -P $neutralRoot -y -p windows -a x64 -m release --vs=2022
 if ($LASTEXITCODE -ne 0) { throw "xmake configuration failed with exit code $LASTEXITCODE" }
 # configure must not re-pin the package recipes: a change to xmake-requires.lock is committed on purpose, never here
 & git -C $root diff --ignore-cr-at-eol --quiet HEAD -- xmake-requires.lock
 if ($LASTEXITCODE -ne 0) { throw "Configure changed xmake-requires.lock; see git diff. A recipe change is committed on purpose, with its reason" }
-& xmake build -P $root -y MiniPets
+& xmake build -P $neutralRoot -y MiniPets
 if ($LASTEXITCODE -ne 0) { throw "xmake build failed with exit code $LASTEXITCODE (a failed test or zip check stops it too)" }
 & git -C $root diff --ignore-cr-at-eol --quiet HEAD -- xmake-requires.lock
 if ($LASTEXITCODE -ne 0) { throw "The build changed xmake-requires.lock; see git diff" }
+} finally {
+    Pop-Location
+    Exit-NeutralPaths $neutral
+}
 
 # the DLL that was packed must be the one just built for this version
 $dll = Join-Path $root 'build\windows\x64\release\MiniPets.dll'
@@ -114,6 +141,11 @@ try {
 # only MiniPets' own files ship (DMP-19): the zip being reported holds nothing outside the allowlist
 & python -I (Join-Path $root 'tools\zip-allowlist.py') (Join-Path $root 'tools\zip-allowlist.txt') $zip
 if ($LASTEXITCODE -ne 0) { throw "The zip holds an entry outside tools\zip-allowlist.txt (named above)" }
+# DMP-22: neither the DLL nor its PDB names a folder of the build PC (the K: drive, a user folder, the development tree,
+# an xmake folder): the neutral paths held. tools\pdb-paths.py is DovahHubKeepsakes b4e4832's, unchanged, the same check
+# as the PO's pdbpaths.py. Toolchain and Microsoft prebuilt-library paths are allowed.
+& python -I (Join-Path $root 'tools\pdb-paths.py') $zip
+if ($LASTEXITCODE -ne 0) { Remove-Item -Force -LiteralPath $zip; throw "The DLL or its PDB names a folder of the build PC (the LOCAL lines above); the zip was deleted. A package built before the neutral paths keeps its old folders: build again with -RebuildPackages" }
 Write-Host "DLL file version $dllVersion ($($info.FileVersion)), written $($item.LastWriteTime.ToString('HH:mm:ss'))"
 Write-Host "Package complete: $zip (SHA-256 $((Get-FileHash -LiteralPath $zip).Hash))"
 } finally {
