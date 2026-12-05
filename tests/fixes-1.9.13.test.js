@@ -88,7 +88,8 @@ test('DMP-31: the answer, or a load, ends the wait', () => {
   const { xp, fed } = page({ raisePet: true });
   xp.petState({ state: life.serialize(hatched('fox', 20)), session: 1 });
   xp.petAction({ action: 'feed' });
-  xp.petFed({ name: 'Apple', source: 'pack' });
+  // since DMP-50 the answer names its request (the first is 1)
+  xp.petFed({ name: 'Apple', source: 'pack', request: 1 });
   xp.petAction({ action: 'feed' });
   assert.equal(fed.length, 2, 'answered: the next one goes');
   xp.petState({ state: life.serialize(hatched('fox', 20)), session: 2 });

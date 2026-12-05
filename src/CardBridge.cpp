@@ -560,20 +560,50 @@ namespace MiniPets::Card
             }
         };
 
-        // Feed button: the cheapest of the raised companion's favourite food, else the cheapest food (DMP-41)
-        void FeedFromPack()
+        // DMP-50: why a Feed from the page must not take food, or nullptr to go ahead. The page asked in its own save
+        // session; the plugin checks again here, on the game thread, before anything leaves the pack.
+        const char* FeedRefusal(std::uint32_t session)
+        {
+            if (session != PetSave::Session()) {
+                return "stale";
+            }
+            if (PetSave::Loading()) {
+                return "loading";
+            }
+            if (!PetSave::HasPet()) {
+                return "no pet";
+            }
+            if (PetSave::PetIsEgg()) {
+                return "egg";
+            }
+            if (std::strtod(JsonField(PetSave::State(), "hunger").c_str(), nullptr) >= 98.0) {
+                return "full";
+            }
+            return nullptr;
+        }
+
+        // Feed button: the cheapest of the raised companion's favourite food, else the cheapest food (DMP-41). The page's
+        // request carries its save session and a request number (DMP-50), and every answer names the request.
+        void FeedFromPack(std::uint32_t session, std::uint32_t request)
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (!player) {
                 return;
             }
+            const std::string answer = ",\"source\":\"pack\",\"request\":" + std::to_string(request) + "}";
+            if (const char* refusal = FeedRefusal(session)) {
+                logger::info("MiniPets: Feed request {} refused ({}), nothing taken", request, refusal);
+                Invoke("dragonbornXP.petFed", "{\"refused\":" + JsonString(refusal) + answer);
+                return;
+            }
             const auto species = JsonField(PetSave::State(), "species");
             auto* cheapest = CheapestFood(nullptr, FavouriteFood(species));
             if (!cheapest) {
-                Invoke("dragonbornXP.petFed", "{\"none\":true}");
+                Invoke("dragonbornXP.petFed", "{\"none\":true" + answer);
                 return;
             }
-            SendPetFed(cheapest, "pack");
+            const char* name = cheapest->GetName();
+            Invoke("dragonbornXP.petFed", "{\"name\":" + JsonString(name ? name : "") + ",\"group\":" + JsonString(FoodGroup(cheapest)) + answer);
             player->RemoveItem(cheapest, 1, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
         }
 
@@ -1050,9 +1080,18 @@ namespace MiniPets::Card
                     });
                 }
             });
-            g_prismaUI->RegisterJSListener(view, "feedPet", [](const char*) {
+            // DMP-50: "<session>|<request>"; the session is checked when the task runs, after any load that started meanwhile
+            g_prismaUI->RegisterJSListener(view, "feedPet", [](const char* payload) {
+                const std::string text(payload ? payload : "");
+                const auto bar = text.find('|');
+                if (bar == std::string::npos || bar == 0 || bar > 10 || text.size() - bar > 11) {
+                    logger::info("MiniPets: a Feed request without its session ignored");
+                    return;
+                }
+                const auto session = static_cast<std::uint32_t>(std::strtoul(text.substr(0, bar).c_str(), nullptr, 10));
+                const auto request = static_cast<std::uint32_t>(std::strtoul(text.substr(bar + 1).c_str(), nullptr, 10));
                 if (const auto taskInterface = GameThread("feed from the pack")) {
-                    taskInterface->Queue([]() { FeedFromPack(); });
+                    taskInterface->Queue([session, request]() { FeedFromPack(session, request); });
                 }
             });
             // new page, resend everything, the player's pose included

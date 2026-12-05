@@ -1628,13 +1628,16 @@
     // (no result: the first press's answer is the one the tab and API listeners get)
     if (feedWaiting()) return;
     feedSentAt = Date.now();
-    if (typeof window.feedPet === 'function') window.feedPet('');
-    else window.dragonbornXP.petFed({ name: 'Sweetroll', source: 'pack' });
+    // DMP-50: the request carries this save's session and its own number; only its own answer ends the wait
+    feedRequest += 1;
+    if (typeof window.feedPet === 'function') window.feedPet(`${petSession}|${feedRequest}`);
+    else window.dragonbornXP.petFed({ name: 'Sweetroll', source: 'pack', request: feedRequest });
   }
 
   // DMP-31: when the page last asked the plugin for food (Date.now()), 0 when nothing is on its way.
   // The answer (petFed), a load (petState) or 2 s end the wait.
   let feedSentAt = 0;
+  let feedRequest = 0;
   const FEED_WAIT_MS = 2000;
   function feedWaiting() {
     return feedSentAt > 0 && Date.now() - feedSentAt < FEED_WAIT_MS;
@@ -1754,7 +1757,13 @@
       else if (data && data.action === 'play') playWithPet();
     },
     petFed(data) {
-      feedSentAt = 0;
+      // DMP-50: the wait ends only on the answer to the request on its way; eating food in game doesn't end it
+      if (data && data.source === 'pack' && data.request === feedRequest) feedSentAt = 0;
+      if (data && data.refused) {
+        reportPetAction('feed', false, data.refused);
+        if (data.refused === 'full' && petLife) petNotice(t('fullTitle', { name: petNames[petLife.species] }), t('fullDetail'));
+        return;
+      }
       if (data && data.none) {
         reportPetAction('feed', false, 'no food');
         return petNotice(t('noFoodTitle'), t('noFoodDetail'));

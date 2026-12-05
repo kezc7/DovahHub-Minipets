@@ -403,9 +403,11 @@ namespace MiniPets::ReactionWiring
         const auto type = message->type;
         std::string json(static_cast<const char*>(message->data), message->dataLen ? message->dataLen - 1 : 0);
         json = json.c_str();  // stop at the terminator whatever dataLen says
+        // DMP-50: the save session the message came in, so a story event from the save being left never reacts in the next
+        const auto session = PetSave::Session();
         if (const auto tasks = GameThread("DovahHub message")) {
-            tasks->Queue([type, json]() {
-                if (!g_gameLoaded.load() || PetSave::Loading()) {
+            tasks->Queue([type, json, session]() {
+                if (!g_gameLoaded.load() || PetSave::Loading() || session != PetSave::Session()) {
                     return;
                 }
                 Reactions::Reaction reaction;
