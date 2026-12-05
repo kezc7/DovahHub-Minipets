@@ -133,6 +133,6 @@ test('DMP-53: on a game version it doesn\'t support, MiniPets stays off with a l
   assert.match(load, /REL::Module::IsVR\(\) \? runtime == SKSE::RUNTIME_VR_1_4_15 :\s*runtime == SKSE::RUNTIME_SSE_1_6_1170 \|\| runtime == SKSE::RUNTIME_SSE_1_5_97;/);
   assert.match(load, /if \(!supported\) \{\s*logger::critical\("MiniPets doesn't support Skyrim [^"]*1\.6\.1170, 1\.5\.97 and VR 1\.4\.15 only[^"]*"[\s\S]{0,120}\);\s*return false;\s*\}/);
   const readme = read('README.md');
-  assert.match(readme, /1\.6\.1170, Special Edition 1\.5\.97, or Skyrim VR 1\.4\.15/);
+  assert.match(readme, /Anniversary Edition 1\.6\.1170, where it's played and tested\. It's also built for Special Edition 1\.5\.97 and Skyrim VR 1\.4\.15, but untested there\./);
   assert.match(readme, /1\.7\.104 among them, aren't supported/);
 });

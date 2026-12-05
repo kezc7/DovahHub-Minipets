@@ -6,7 +6,7 @@ A little pixel-art companion that sits on your HUD in Skyrim SE/AE and cheers yo
 
 ## Requirements
 
-- **Skyrim:** Special Edition or Anniversary Edition 1.6.1170, Special Edition 1.5.97, or Skyrim VR 1.4.15. Other versions, Steam's 1.7.104 among them, aren't supported: there MiniPets stays off and says so in `MiniPets.log`, and the game runs on without it.
+- **Skyrim:** Special Edition or Anniversary Edition 1.6.1170, where it's played and tested. It's also built for Special Edition 1.5.97 and Skyrim VR 1.4.15, but untested there. Other versions, Steam's 1.7.104 among them, aren't supported: there MiniPets stays off and says so in `MiniPets.log`, and the game runs on without it.
 - **SKSE:** SKSE64 for your game version (SKSEVR for VR).
 - **Address Library for SKSE Plugins** (the VR Address Library for VR).
 - **Prisma UI.** It supports SE, AE and VR. On VR, follow Prisma UI's own notes for headsets.
