@@ -22,6 +22,8 @@ namespace MiniPets::ReactionWiring
         float g_bestHit = 0.0f;                 // this save's biggest hit (co-save record 'HITS')
         std::uint32_t g_lastKills = 0;
         bool g_damageBaselined = false;
+        double g_damageAskedAtMs = -1e18;       // DMP-54: when the poll last asked for DovahDamage again (game thread)
+        constexpr double kDamageAskEveryMs = 5.0 * 1000.0;
         std::unordered_set<std::uint32_t> g_killsSeen;
         double g_loadedAtMs = 0.0;
         double g_lastOutfitMs = -1e18;
@@ -163,7 +165,19 @@ namespace MiniPets::ReactionWiring
         {
             WarnIfOffGameThread("DovahDamage poll");
             if (!g_damage) {
-                return;
+                // DMP-54: DovahHub's Damage feature answers only from DovahHub's own kDataLoaded, after MiniPets first
+                // asked (kPostPostLoad). With a game running, ask again every 5 s until it answers. While the feature
+                // is off, or nothing serves it, RequestApi stays nullptr and the pet does without fight reactions.
+                const double now = NowMs();
+                if (now - g_damageAskedAtMs < kDamageAskEveryMs) {
+                    return;
+                }
+                g_damageAskedAtMs = now;
+                g_damage = DOVAHDAMAGE_API::RequestApi();
+                if (!g_damage) {
+                    return;
+                }
+                logger::info("MiniPets reactions: DovahDamage {} found with the game running", g_damage->hostVersion ? g_damage->hostVersion : "?");
             }
             DOVAHDAMAGE_API::Totals totals{};
             totals.size = sizeof(totals);
@@ -450,7 +464,7 @@ namespace MiniPets::ReactionWiring
 
     void LogOtherMods()
     {
-        logger::info("MiniPets reactions: DovahDamage {}, Chronicle {}", g_damage ? g_damage->hostVersion : "not found",
+        logger::info("MiniPets reactions: DovahDamage {}, Chronicle {}", g_damage ? g_damage->hostVersion : "not found yet",
                      g_chronicle ? g_chronicle->hostVersion : "not found");
     }
 

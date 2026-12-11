@@ -10,9 +10,9 @@ const { pluginPart, pluginFile } = require('./plugin-source.js');
 
 const SRC = path.join(__dirname, '..', 'src');
 
-test('DovahMenu_API.h is DovahMenu 8f585b8\'s, unchanged', () => {
+test('DovahMenu_API.h is DovahHub 17ceb83\'s (v0.99.39-beta, src/api), unchanged', () => {
   const text = fs.readFileSync(path.join(SRC, 'DovahMenu_API.h'), 'utf8').replace(/\r\n/g, '\n');
-  assert.equal(crypto.createHash('sha256').update(text).digest('hex'), 'ebc1a6b849421eb4ef43df6ff15d71142d20377bdb947ec34061f3b2555db200');
+  assert.equal(crypto.createHash('sha256').update(text).digest('hex'), 'b2639ba16f953e90458fc503cd5e583bc97022aee6b9b90d1d8f51fd67b28566');
   assert.match(text, /The Dovah suite rule \(DMN-31\)/);
 });
 

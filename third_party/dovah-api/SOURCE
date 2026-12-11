@@ -2,7 +2,8 @@ Shared files copied from other Dovah suite repositories, unchanged.
 
 src/DovahHub_API.h        DovahHub 025314d, LF SHA-256 c8c2d7c34078c5bfdeb9ade11798f40f9921992558c0ac736469371b566ce05f
 src/DovahGameThread.h     DovahHub 025314d, LF SHA-256 46f138d65685ca4a6ea261d4d7317c0b1418a2a89a16b6259f300b48be6c342d
-src/DovahMenu_API.h       DovahMenu 8f585b8 (DovahMenu 0.5.6-beta), LF SHA-256 ebc1a6b849421eb4ef43df6ff15d71142d20377bdb947ec34061f3b2555db200
+src/DovahMenu_API.h       DovahHub 17ceb83 (v0.99.39-beta, src/api/DovahMenu_API.h), LF SHA-256 b2639ba16f953e90458fc503cd5e583bc97022aee6b9b90d1d8f51fd67b28566
+src/DovahDamage_API.h     DovahHub 17ceb83 (v0.99.39-beta, src/api/DovahDamage_API.h), LF SHA-256 3372f581f633c24bc18e6c4f9d8d4b009a8d2fe284bfcf2977b9c1f274697dce
 tools/pex-header.py       DovahFollowerControl 61986ee, SHA-256 f63013642cc2ca3935503dffec6a38dfb803a78370dcd5aab583c81dce79c27f
 tools/test-pex-header.py  DovahFollowerControl 61986ee, SHA-256 67a79d99a7bc0e3c568980a37379df5e325e77a6c4ff8c084feb27e433e251c9
 tools/zip-user-scan.py    DovahCamp d665e39, SHA-256 069bb912ac449c85045de3d4b0639eeea0be09f92a92e3e90b76711dfdbddafd

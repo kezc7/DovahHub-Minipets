@@ -3,6 +3,11 @@
 // DovahMenu.dll is reached by GetModuleHandle/GetProcAddress, so a mod that includes this still
 // loads when DovahMenu is not installed (RequestApi returns nullptr).
 //
+// DovahHub 0.99.37 and later have DovahMenu built in (its "Mod menus" feature) and export the same
+// DovahMenu_RequestApi from DovahHub.dll; it answers nullptr while the feature is turned off.
+// RequestApi asks DovahMenu.dll first, then DovahHub.dll, so this header works with either.
+// This copy (DovahHub's src/api) is the one to pin from now on; it only ever grows.
+//
 // DovahMenu: one key (or the pad combo) opens an alphabetical list of the UI mods it can open, and picking
 // one opens that mod's own menu. Magelight mods with a manifest.json, and PrismaUI or Magelight mods with a
 // dovahmenu.json key, appear on their own; registering through this API lists any mod and opens it through
@@ -147,15 +152,21 @@ namespace DOVAHMENU_API
 
 #ifndef DOVAHMENU_API_NO_LOADER
     // nullptr when DovahMenu is not installed or does not serve this version.
+    // The old DLL first, then DovahHub.dll (DovahHub 0.99.37 and later have DovahMenu built in).
     inline const void* RequestApiRaw(std::uint32_t version)
     {
-        const HMODULE mod = GetModuleHandleW(L"DovahMenu.dll");
-        if (!mod) {
-            return nullptr;
-        }
         using RequestFn = const void* (*)(std::uint32_t);
-        const auto request = reinterpret_cast<RequestFn>(GetProcAddress(mod, "DovahMenu_RequestApi"));
-        return request ? request(version) : nullptr;
+        for (const wchar_t* name : { L"DovahMenu.dll", L"DovahHub.dll" }) {
+            const HMODULE mod = GetModuleHandleW(name);
+            if (!mod) {
+                continue;
+            }
+            const auto request = reinterpret_cast<RequestFn>(GetProcAddress(mod, "DovahMenu_RequestApi"));
+            if (const void* api = request ? request(version) : nullptr) {
+                return api;
+            }
+        }
+        return nullptr;
     }
 
     inline const DovahMenuApi1* RequestApi()
