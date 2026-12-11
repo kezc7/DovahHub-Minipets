@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.19-beta
+- Works with DovahHub 0.99.36 and later, which have DovahDamage and DovahMenu built in: your pet reacts to boss kills and big hits from DovahHub's Damage feature, and MiniPets has its own row in DovahHub's list of mod menus, as it did with the separate mods. With a feature turned off in DovahHub, MiniPets simply goes without it
+- Still works with the separate DovahDamage and DovahMenu mods, if you have them
+- Upgrading from 1.9.18-beta: install over it in your mod manager; nothing else changes
+
 ## 1.9.18-beta
 - Supported game versions: Special Edition or Anniversary Edition 1.6.1170, Special Edition 1.5.97, and Skyrim VR 1.4.15. On any other version (Steam's 1.7.104 among them), MiniPets stays off for the session and says why in MiniPets.log, instead of the game closing with an error box
 - Upgrading from 1.9.17-beta: install over it in your mod manager; nothing else changes

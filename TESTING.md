@@ -4,6 +4,17 @@ The node tests (`node --test "tests/*.test.js"`) and the settings test (`xmake b
 
 `MiniPets.log` is in `Documents\My Games\Skyrim Special Edition\SKSE\`.
 
+## 1.9.19: DovahDamage and DovahMenu inside DovahHub (DMP-54)
+
+With DovahHub 0.99.36 or later (0.99.39 has both features), and the separate DovahDamage and DovahMenu mods unticked.
+
+1. **Fights, Damage on.** Load a save. MiniPets.log has `MiniPets reactions: DovahDamage <version> found with the game running` within a few seconds of the load. Kill a boss (a draugr overlord, a bandit chief): the pet hops. Set a new biggest hit: the pet cheers.
+2. **The list, Mod menus on.** MiniPets.log has `MiniPets: DovahMenu entry registered (opens MiniPets' settings directly)`. Open DovahHub's list of mod menus and pick MiniPets: its settings open.
+3. **Both off.** In DovahHub's Settings > Features turn Damage and Mod menus off, restart, load. MiniPets.log has `DovahDamage not found yet` and `DovahMenu not found, no DovahMenu entry`, and no "found with the game running" line. The card, feeding and the other reactions work as before.
+4. **The separate mods** (only if they are to hand). With the old DovahDamage and DovahMenu ticked, MiniPets.log has `MiniPets reactions: DovahDamage <version>` at start-up, and the steps above pass the same way.
+
+Pass: each step as written. Fail: note the step, and send `MiniPets.log` and `DovahHub.log`.
+
 ## 1.9.18: game versions (DMP-53)
 
 MiniPets is played and tested on 1.6.1170. It's built for SE 1.5.97 and VR 1.4.15 too, but untested there.
